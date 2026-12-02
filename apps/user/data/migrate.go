@@ -8,6 +8,7 @@ import (
 
 func Migrate(conn *gorm.DB) {
 	conn.Migrator().AutoMigrate(
+		&schema.OAuthAccount{},
 		&schema.UserSession{},
 	)
 }

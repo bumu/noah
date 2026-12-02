@@ -77,6 +77,8 @@ func run() {
 		opts = append(opts, sgw.FxOptions())
 	case "notification":
 		opts = append(opts, notification.FxOptions())
+	case "user":
+		opts = append(opts, user.FxOptions())
 	case "all":
 		opts = append(opts,
 			apigw.FxOptions(),

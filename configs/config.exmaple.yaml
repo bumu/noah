@@ -1,7 +1,20 @@
 addr: 0.0.0.0:8000
 
-redis_url:  redis://root:123456@127.0.01:6379
+redis_url:  redis://root:123456@127.0.0.1:6379
 
 # Database
 database_url: mysql://root:123456@127.0.0.1:3306/db_apigw?charset=utf8mb4&parseTime=True
 github_webhook_secret: ""
+
+# GitHub OAuth & Session Auth (can also be overridden by env vars:
+# GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, GITHUB_REDIRECT_URI,
+# FRONTEND_BASE_URL, SESSION_SECRET / JWT_SECRET / AUTH_SESSION_SECRET)
+auth:
+  github_client_id: ""
+  github_client_secret: ""
+  github_redirect_uri: "https://airdb.com/api/v1/auth/github/callback"
+  frontend_base_url: "https://airdb.com/noah-web"
+  session_secret: ""
+  session_cookie_name: "noah_session"
+  session_ttl_seconds: 604800
+  cookie_domain: ""

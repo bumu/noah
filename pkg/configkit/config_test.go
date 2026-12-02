@@ -1,0 +1,79 @@
+package configkit
+
+import "testing"
+
+func TestResolveAuthConfigEnvOverridesYAML(t *testing.T) {
+	cfg := Config{
+		Auth: Auth{
+			GitHubClientID:     "yaml-id",
+			GitHubClientSecret: "yaml-secret",
+			GitHubRedirectURI:  "https://yaml.example.com/callback",
+			FrontendBaseURL:    "https://yaml.example.com/noah-web/",
+			SessionSecret:      "yaml-session-secret",
+		},
+	}
+
+	env := map[string]string{
+		"GITHUB_CLIENT_ID":     "env-id",
+		"GITHUB_CLIENT_SECRET": "env-secret",
+		"GITHUB_REDIRECT_URI":  "https://airdb.com/api/v1/auth/github/callback",
+		"FRONTEND_BASE_URL":    "https://airdb.com/noah-web/",
+		"SESSION_SECRET":       "env-session-secret",
+		"AUTH_COOKIE_SECURE":   "true",
+		"SESSION_TTL_SECONDS":  "3600",
+	}
+
+	got := resolveAuthConfigFrom(cfg, func(key string) (string, bool) {
+		v, ok := env[key]
+		return v, ok
+	})
+
+	if got.GitHubClientID != "env-id" {
+		t.Fatalf("GitHubClientID = %q, want env-id", got.GitHubClientID)
+	}
+	if got.GitHubClientSecret != "env-secret" {
+		t.Fatalf("GitHubClientSecret = %q, want env-secret", got.GitHubClientSecret)
+	}
+	if got.GitHubRedirectURI != "https://airdb.com/api/v1/auth/github/callback" {
+		t.Fatalf("GitHubRedirectURI = %q", got.GitHubRedirectURI)
+	}
+	if got.FrontendBaseURL != "https://airdb.com/noah-web" {
+		t.Fatalf("FrontendBaseURL = %q, want trimmed URL", got.FrontendBaseURL)
+	}
+	if got.SessionSecret != "env-session-secret" {
+		t.Fatalf("SessionSecret = %q, want env-session-secret", got.SessionSecret)
+	}
+	if got.CookieSecure == nil || !*got.CookieSecure {
+		t.Fatalf("CookieSecure = %v, want true", got.CookieSecure)
+	}
+	if got.SessionTTLSeconds != 3600 {
+		t.Fatalf("SessionTTLSeconds = %d, want 3600", got.SessionTTLSeconds)
+	}
+	if got.SessionCookieName != DefaultSessionCookieName {
+		t.Fatalf("SessionCookieName = %q, want %q", got.SessionCookieName, DefaultSessionCookieName)
+	}
+}
+
+func TestResolveAuthConfigDefaultsAndAliases(t *testing.T) {
+	cfg := Config{
+		GitHubClientID: "top-level-id",
+		JWTSecret:      "top-level-jwt",
+	}
+
+	got := resolveAuthConfigFrom(cfg, func(string) (string, bool) {
+		return "", false
+	})
+
+	if got.GitHubClientID != "top-level-id" {
+		t.Fatalf("GitHubClientID = %q, want top-level-id", got.GitHubClientID)
+	}
+	if got.SessionSecret != "top-level-jwt" {
+		t.Fatalf("SessionSecret = %q, want top-level-jwt", got.SessionSecret)
+	}
+	if got.FrontendBaseURL != DefaultFrontendBaseURL {
+		t.Fatalf("FrontendBaseURL = %q, want %q", got.FrontendBaseURL, DefaultFrontendBaseURL)
+	}
+	if got.SessionTTLSeconds != DefaultSessionTTLSeconds {
+		t.Fatalf("SessionTTLSeconds = %d, want %d", got.SessionTTLSeconds, DefaultSessionTTLSeconds)
+	}
+}

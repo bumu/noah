@@ -1,7 +1,7 @@
 package data
 
 import (
-	"noah/apps/mall/data/repos"
+	"noah/apps/user/data/repos"
 
 	"go.uber.org/fx"
 )
@@ -9,7 +9,8 @@ import (
 func FxOptions() fx.Option {
 	return fx.Options(
 		fx.Provide(
-			repos.NewMallShopRepo,
+			repos.NewOAuthAccountRepo,
+			repos.NewUserSessionRepo,
 		),
 	)
 }
