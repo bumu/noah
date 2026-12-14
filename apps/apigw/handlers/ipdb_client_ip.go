@@ -24,7 +24,8 @@ func (deps registerDeps) ListIpdbClientIp(w http.ResponseWriter, r *http.Request
 
 	dcList, err := deps.IpdbClientIpRepo.List(r.Context(), limit, offset)
 	if err != nil {
-		w.Write([]byte("get key error\n"))
+		http.Error(w, "list client ip error", http.StatusInternalServerError)
+		return
 	}
 
 	render.JSON(w, r, &dcList)
@@ -71,7 +72,8 @@ func (deps registerDeps) CreateIpdbClientIp(w http.ResponseWriter, r *http.Reque
 	fmt.Println("insert to db===", schema)
 	err = deps.IpdbClientIpRepo.Create(r.Context(), &schema)
 	if err != nil {
-		w.Write([]byte("create client ip error\n"))
+		http.Error(w, "create client ip error", http.StatusInternalServerError)
+		return
 	}
 
 	w.Write([]byte("create client ip success"))

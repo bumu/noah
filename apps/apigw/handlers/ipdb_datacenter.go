@@ -21,7 +21,8 @@ func (deps registerDeps) ListIpdbDataCenter(w http.ResponseWriter, r *http.Reque
 
 	dcList, err := deps.IpdbDataCenterRepo.List(r.Context(), limit, offset)
 	if err != nil {
-		w.Write([]byte("get key error\n"))
+		http.Error(w, "list datacenter error", http.StatusInternalServerError)
+		return
 	}
 
 	render.JSON(w, r, &dcList)
@@ -55,7 +56,8 @@ func (deps registerDeps) CreateIpdbDataCenter(w http.ResponseWriter, r *http.Req
 
 	err = deps.IpdbDataCenterRepo.Create(r.Context(), &schema)
 	if err != nil {
-		w.Write([]byte("get key error\n"))
+		http.Error(w, "create datacenter error", http.StatusInternalServerError)
+		return
 	}
 
 	w.Write([]byte("create datacenter"))

@@ -2,6 +2,7 @@ package configkit
 
 import (
 	"log"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -24,6 +25,7 @@ type Config struct {
 	DatabaseURL         string `mapstructure:"database_url"`
 	Ipdb                Ipdb   `mapstructure:"ipdb"`
 	Auth                Auth   `mapstructure:"auth"`
+	CORS                CORS   `mapstructure:"cors"`
 
 	// Optional top-level YAML aliases for auth settings.
 	GitHubClientID     string `mapstructure:"github_client_id"`
@@ -50,6 +52,10 @@ type Ipdb struct {
 	Path string `mapstructure:"path"`
 	Ipv4 string `mapstructure:"ipv4"`
 	Ipv6 string `mapstructure:"ipv6"`
+}
+
+type CORS struct {
+	AllowedOrigins []string `mapstructure:"allowed_origins"`
 }
 
 var GlobalConfig Config
@@ -102,6 +108,46 @@ func resolveIpdbConfigFrom(cfg Ipdb, lookupEnv func(string) (string, bool)) Ipdb
 	ipdbCfg.Ipv4 = strings.TrimSpace(ipdbCfg.Ipv4)
 	ipdbCfg.Ipv6 = strings.TrimSpace(ipdbCfg.Ipv6)
 	return ipdbCfg
+}
+
+// ResolveAllowedCORSOrigins returns the configured CORS origin allowlist,
+// combining CORS_ALLOWED_ORIGINS (comma-separated), cors.allowed_origins, and
+// the origin derived from auth.frontend_base_url when it is an absolute URL.
+func ResolveAllowedCORSOrigins() []string {
+	return resolveAllowedCORSOriginsFrom(GlobalConfig, os.LookupEnv)
+}
+
+func resolveAllowedCORSOriginsFrom(cfg Config, lookupEnv func(string) (string, bool)) []string {
+	seen := make(map[string]struct{})
+	var origins []string
+	add := func(raw string) {
+		trimmed := strings.TrimRight(strings.TrimSpace(raw), "/")
+		if trimmed == "" {
+			return
+		}
+		if _, exists := seen[trimmed]; exists {
+			return
+		}
+		seen[trimmed] = struct{}{}
+		origins = append(origins, trimmed)
+	}
+
+	if envVal := firstNonEmptyEnv(lookupEnv, "CORS_ALLOWED_ORIGINS"); envVal != "" {
+		for _, item := range strings.Split(envVal, ",") {
+			add(item)
+		}
+	} else {
+		for _, item := range cfg.CORS.AllowedOrigins {
+			add(item)
+		}
+	}
+
+	auth := resolveAuthConfigFrom(cfg, lookupEnv)
+	if u, err := url.Parse(auth.FrontendBaseURL); err == nil && u.Scheme != "" && u.Host != "" {
+		add(u.Scheme + "://" + u.Host)
+	}
+
+	return origins
 }
 
 // ResolveAuthConfig merges auth config from YAML (nested auth block or top-level keys)

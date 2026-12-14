@@ -15,7 +15,8 @@ func (deps registerDeps) GetHostKey(w http.ResponseWriter, r *http.Request) {
 
 	users, err := deps.UserRepo.List(r.Context(), limit, offset)
 	if err != nil {
-		// w.Write([]byte("get key error\n"))
+		http.Error(w, "get host key error", http.StatusInternalServerError)
+		return
 	}
 
 	keys := []string{}
@@ -36,7 +37,8 @@ func (deps registerDeps) ListUser(w http.ResponseWriter, r *http.Request) {
 
 	users, err := deps.UserRepo.List(r.Context(), limit, offset)
 	if err != nil {
-		w.Write([]byte("get key error\n"))
+		http.Error(w, "list user error", http.StatusInternalServerError)
+		return
 	}
 
 	render.JSON(w, r, &users)

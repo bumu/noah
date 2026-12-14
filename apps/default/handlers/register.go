@@ -1,9 +1,10 @@
 package handlers
 
 import (
+	"net"
 	"net/http"
-
-	// "noah/apps/apigw/data/repos"
+	"os"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -14,6 +15,25 @@ type registerDeps struct {
 	fx.In
 
 	Mux *chi.Mux
+}
+
+func requireLoopbackOrPprofEnabled(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.EqualFold(strings.TrimSpace(os.Getenv("ENABLE_PPROF")), "true") {
+			next.ServeHTTP(w, r)
+			return
+		}
+		host, _, err := net.SplitHostPort(r.RemoteAddr)
+		if err != nil {
+			host = r.RemoteAddr
+		}
+		ip := net.ParseIP(strings.TrimSpace(host))
+		if ip == nil || !ip.IsLoopback() {
+			http.Error(w, "Forbidden", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func Register(deps registerDeps) {
@@ -42,13 +62,13 @@ func Register(deps registerDeps) {
 
 	// Internal management apis.
 	deps.Mux.Route("/internal", func(r chi.Router) {
-		// r.Handle("/metrics", promhttp.Handler())
 		r.HandleFunc("/metrics", func(w http.ResponseWriter, r *http.Request) {
 			w.Write([]byte("ok\n"))
 		})
 
-		//r.HandleFunc("/debug/pprof/", middleware.Profiler().ServeHTTP)
-		r.Handle("/debug/pprof/*", middleware.Profiler())
-		r.Handle("/debug/*", middleware.Profiler())
+		r.Group(func(pr chi.Router) {
+			pr.Use(requireLoopbackOrPprofEnabled)
+			pr.Mount("/debug", middleware.Profiler())
+		})
 	})
 }

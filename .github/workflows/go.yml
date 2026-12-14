@@ -16,9 +16,10 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v6
         with:
-          go-version: '1.26'
+          go-version-file: go.mod
           cache: true
       - run: go mod download
+      - run: go test ./...
 
       - name: Build
         env:
@@ -28,12 +29,9 @@ jobs:
           OUTPUT_NAME: "noah-${{ matrix.goos }}-${{ matrix.goarch }}"
         run: |
           if [ "${{ matrix.goos }}" == "windows" ]; then
-            echo ${{ matrix.goos }}_${{ matrix.goarch }}
-            #go build -v -o "output/${OUTPUT_NAME}.exe" ./cmd/noah
+            GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} go build -v -o "output/${OUTPUT_NAME}.exe" ./cmd/noah
           else
-            #go build -v -o "output/${OUTPUT_NAME}" ./cmd/noah
-            echo ${{ matrix.goos }}_${{ matrix.goarch }}
-            GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} go build -v -o "output/${OUTPUT_NAME}" main.go
+            GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} go build -v -o "output/${OUTPUT_NAME}" ./cmd/noah
           fi
 
       - name: Upload build files

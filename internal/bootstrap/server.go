@@ -4,35 +4,51 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
+	"time"
 
 	"noah/pkg/configkit"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
-	"github.com/go-chi/render"
 )
 
-/*
-type serverDeps struct {
-	fx.In
-}
-*/
-
 type Server struct {
-	// deps *serverDeps
-
 	mux    *chi.Mux
 	server *http.Server
 }
 
 func New(mux *chi.Mux) *Server {
+	addr := configkit.GlobalConfig.Addr
+	if strings.TrimSpace(addr) == "" {
+		addr = ":8080"
+	}
 	server := &Server{
-		mux:    mux,
-		server: &http.Server{Addr: configkit.GlobalConfig.Addr, Handler: mux},
+		mux: mux,
+		server: &http.Server{
+			Addr:              addr,
+			Handler:           mux,
+			ReadHeaderTimeout: 10 * time.Second,
+			ReadTimeout:       30 * time.Second,
+			IdleTimeout:       60 * time.Second,
+		},
 	}
 
 	return server
+}
+
+func isOriginAllowed(origin string, allowed []string) bool {
+	trimmed := strings.TrimRight(strings.TrimSpace(origin), "/")
+	if trimmed == "" {
+		return false
+	}
+	for _, a := range allowed {
+		if a == trimmed {
+			return true
+		}
+	}
+	return false
 }
 
 func NewMux() *chi.Mux {
@@ -43,15 +59,10 @@ func NewMux() *chi.Mux {
 	// Clean path.
 	mux.Use(middleware.CleanPath)
 
-	mux.Use(render.SetContentType(render.ContentTypeHTML))
-
-	// Basic CORS
-	// for more ideas, see: https://developer.github.com/v3/#cross-origin-resource-sharing
+	// Basic CORS with explicit origin allowlist (required when AllowCredentials is true).
 	mux.Use(cors.Handler(cors.Options{
-		// AllowedOrigins:   []string{"https://foo.com"}, // Use this to allow specific origin hosts
-		// AllowedOrigins: []string{"https://*", "http://*"},
 		AllowOriginFunc: func(r *http.Request, origin string) bool {
-			return true
+			return isOriginAllowed(origin, configkit.ResolveAllowedCORSOrigins())
 		},
 		AllowedMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowedHeaders: []string{
@@ -65,14 +76,19 @@ func NewMux() *chi.Mux {
 	return mux
 }
 
-// Run the server
+// Start runs the HTTP server.
 func (s *Server) Start() error {
 	fmt.Println("server start ", s.server.Addr)
 
 	return s.server.ListenAndServe()
 }
 
-// Stop the server
-func (s *Server) Stop() error {
-	return s.server.Shutdown(context.TODO())
+// Stop gracefully shuts down the HTTP server with a bounded timeout.
+func (s *Server) Stop(ctx context.Context) error {
+	if ctx == nil {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+	}
+	return s.server.Shutdown(ctx)
 }

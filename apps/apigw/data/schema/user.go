@@ -6,7 +6,7 @@ type User struct {
 	gorm.Model
 
 	LoginName string
-	Password  string
+	Password  string `json:"-"`
 }
 
 // TableName overrides the table name used by User to `profiles`

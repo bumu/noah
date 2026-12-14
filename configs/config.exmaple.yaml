@@ -22,3 +22,8 @@ auth:
   session_cookie_name: "noah_session"
   session_ttl_seconds: 604800
   cookie_domain: ""
+
+# CORS allowlist (can also be overridden by comma-separated env var CORS_ALLOWED_ORIGINS)
+cors:
+  allowed_origins:
+    - "https://airdb.com"

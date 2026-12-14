@@ -7,7 +7,7 @@ type Key struct {
 
 	Title  string
 	Vendor string // openai azure
-	Token  string
+	Token  string `json:"-"`
 }
 
 // TableName overrides the table name used by Key to `profiles`

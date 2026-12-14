@@ -6,9 +6,9 @@ package cmd
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log"
+	"net/http"
 
 	"noah/apps/apigw"
 	"noah/apps/company"
@@ -100,13 +100,16 @@ func run() {
 		fx.Invoke(func(lc fx.Lifecycle, deps invokeDeps) {
 			lc.Append(fx.Hook{
 				OnStart: func(ctx context.Context) error {
-					go deps.Server.Start()
+					go func() {
+						if err := deps.Server.Start(); err != nil && err != http.ErrServerClosed {
+							log.Printf("http server error: %v", err)
+						}
+					}()
 					log.Println("Press Ctrl+C to exit")
 					return nil
 				},
 				OnStop: func(ctx context.Context) error {
-					deps.Server.Stop()
-					return errors.Join(deps.Server.Stop())
+					return deps.Server.Stop(ctx)
 				},
 			})
 		}))

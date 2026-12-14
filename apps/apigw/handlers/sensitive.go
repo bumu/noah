@@ -14,9 +14,9 @@ import (
 
 func (deps registerDeps) GetSensitive(w http.ResponseWriter, r *http.Request) {
 	ret, err := deps.SensitiveRepo.Get(r.Context(), 1)
-
 	if err != nil {
-		w.Write([]byte("get key error\n"))
+		http.Error(w, "get sensitive error", http.StatusInternalServerError)
+		return
 	}
 
 	render.JSON(w, r, &ret)
@@ -28,7 +28,8 @@ func (deps registerDeps) ListSensitive(w http.ResponseWriter, r *http.Request) {
 
 	ret, err := deps.SensitiveRepo.List(r.Context(), limit, offset)
 	if err != nil {
-		w.Write([]byte("list key error\n"))
+		http.Error(w, "list sensitive error", http.StatusInternalServerError)
+		return
 	}
 
 	render.JSON(w, r, &ret)
@@ -60,7 +61,8 @@ func (deps registerDeps) CreateSensitive(w http.ResponseWriter, r *http.Request)
 
 	err = deps.SensitiveRepo.Create(r.Context(), &schema)
 	if err != nil {
-		w.Write([]byte("get key error\n"))
+		http.Error(w, "create sensitive error", http.StatusInternalServerError)
+		return
 	}
 
 	w.Write([]byte("create sensitive"))

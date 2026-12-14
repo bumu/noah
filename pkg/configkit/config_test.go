@@ -111,3 +111,31 @@ func TestResolveIpdbConfig(t *testing.T) {
 		t.Fatalf("legacy EffectivePath = %q, want /legacy/v4.ipdb", legacy.EffectivePath())
 	}
 }
+
+func TestResolveAllowedCORSOrigins(t *testing.T) {
+	cfg := Config{
+		Auth: Auth{
+			FrontendBaseURL: "https://airdb.com/noah-web",
+		},
+		CORS: CORS{
+			AllowedOrigins: []string{"https://console.airdb.com/"},
+		},
+	}
+
+	got := resolveAllowedCORSOriginsFrom(cfg, func(string) (string, bool) { return "", false })
+	want := []string{"https://console.airdb.com", "https://airdb.com"}
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+		t.Fatalf("ResolveAllowedCORSOrigins = %v, want %v", got, want)
+	}
+
+	gotEnv := resolveAllowedCORSOriginsFrom(cfg, func(key string) (string, bool) {
+		if key == "CORS_ALLOWED_ORIGINS" {
+			return "https://app.example.com, https://admin.example.com/", true
+		}
+		return "", false
+	})
+	wantEnv := []string{"https://app.example.com", "https://admin.example.com", "https://airdb.com"}
+	if len(gotEnv) != len(wantEnv) || gotEnv[0] != wantEnv[0] || gotEnv[1] != wantEnv[1] || gotEnv[2] != wantEnv[2] {
+		t.Fatalf("env override origins = %v, want %v", gotEnv, wantEnv)
+	}
+}

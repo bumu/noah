@@ -2,6 +2,7 @@ package dbmod
 
 import (
 	"fmt"
+	"time"
 
 	"noah/pkg/configkit"
 
@@ -16,7 +17,17 @@ func NewConn() (*gorm.DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	return gorm.Open(dialector, &gorm.Config{})
+	db, err := gorm.Open(dialector, &gorm.Config{})
+	if err != nil {
+		return nil, err
+	}
+	if sqlDB, err := db.DB(); err == nil {
+		sqlDB.SetMaxOpenConns(20)
+		sqlDB.SetMaxIdleConns(5)
+		sqlDB.SetConnMaxLifetime(30 * time.Minute)
+		sqlDB.SetConnMaxIdleTime(5 * time.Minute)
+	}
+	return db, nil
 }
 
 func databaseDialector(databaseURL string) (gorm.Dialector, error) {

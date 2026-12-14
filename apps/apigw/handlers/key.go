@@ -1,7 +1,8 @@
 package handlers
 
 import (
-	"math/rand"
+	"crypto/rand"
+	"math/big"
 	"net/http"
 
 	"noah/apps/apigw/data/schema"
@@ -21,15 +22,20 @@ func (deps registerDeps) ListKeys(w http.ResponseWriter, r *http.Request) {
 
 	keys, err := deps.KeyRepo.List(r.Context(), limit, offset)
 	if err != nil {
-		w.Write([]byte("get key error\n"))
+		http.Error(w, "get key error", http.StatusInternalServerError)
+		return
 	}
 
-	//resp := userv1.ListKeysResponse{Keys: make([]*userv1.UserKey, len(keys))}
 	render.JSON(w, r, &keys)
 }
 
 func (deps registerDeps) CreateKeys(w http.ResponseWriter, r *http.Request) {
-	skey := "sk-" + randStr(32)
+	suffix, err := cryptoRandStr(32)
+	if err != nil {
+		http.Error(w, "failed to generate key", http.StatusInternalServerError)
+		return
+	}
+	skey := "sk-" + suffix
 
 	entity := schema.Key{
 		Title:  "test",
@@ -37,7 +43,10 @@ func (deps registerDeps) CreateKeys(w http.ResponseWriter, r *http.Request) {
 		Token:  skey,
 	}
 
-	deps.KeyRepo.Create(r.Context(), &entity)
+	if err := deps.KeyRepo.Create(r.Context(), &entity); err != nil {
+		http.Error(w, "create key error", http.StatusInternalServerError)
+		return
+	}
 
 	resp := userv1.UserKeyResponse{}
 	resp.Status = skey
@@ -51,12 +60,17 @@ func (deps registerDeps) UpdateKey(w http.ResponseWriter, r *http.Request) {
 func (deps registerDeps) DeleteKey(w http.ResponseWriter, r *http.Request) {
 }
 
-var letters = []rune("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
+const keyAlphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
-func randStr(n int) string {
-	b := make([]rune, n)
+func cryptoRandStr(n int) (string, error) {
+	b := make([]byte, n)
+	max := big.NewInt(int64(len(keyAlphabet)))
 	for i := range b {
-		b[i] = letters[rand.Intn(len(letters))]
+		v, err := rand.Int(rand.Reader, max)
+		if err != nil {
+			return "", err
+		}
+		b[i] = keyAlphabet[v.Int64()]
 	}
-	return string(b)
+	return string(b), nil
 }

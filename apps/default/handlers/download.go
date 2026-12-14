@@ -3,12 +3,25 @@ package handlers
 import (
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 const baseDownloadPath = "./downloads"
+
+func extractDownloadFilename(requestPath string) string {
+	switch {
+	case strings.HasPrefix(requestPath, "/downloads/"):
+		return strings.TrimPrefix(requestPath, "/downloads/")
+	case strings.HasPrefix(requestPath, "/dl/"):
+		return strings.TrimPrefix(requestPath, "/dl/")
+	default:
+		return ""
+	}
+}
 
 func (deps registerDeps) DownloadHandler(w http.ResponseWriter, r *http.Request) {
 	// 1. Only allow GET
@@ -19,7 +32,7 @@ func (deps registerDeps) DownloadHandler(w http.ResponseWriter, r *http.Request)
 
 	// 2. Create base download directory if it doesn't exist
 	if _, err := os.Stat(baseDownloadPath); os.IsNotExist(err) {
-		if err := os.MkdirAll(baseDownloadPath, os.ModePerm); err != nil {
+		if err := os.MkdirAll(baseDownloadPath, 0o755); err != nil {
 			http.Error(w, "Failed to create download directory", http.StatusInternalServerError)
 			fmt.Printf("[log] Error: failed to create download directory: %v\n", err)
 			return
@@ -28,21 +41,14 @@ func (deps registerDeps) DownloadHandler(w http.ResponseWriter, r *http.Request)
 	}
 
 	// 3. Extract filename from URL path
-	requestPath := r.URL.Path
-	var fileName string
-	if len(requestPath) > len("/downloads/") {
-		fileName = requestPath[len("/downloads/"):]
-	} else if len(requestPath) > len("/dl/") {
-		fileName = requestPath[len("/dl/"):]
-	}
-
+	fileName := extractDownloadFilename(r.URL.Path)
 	if fileName == "" {
 		http.Error(w, "File name is required", http.StatusBadRequest)
 		return
 	}
 
 	// 4. Prevent path traversal attacks
-	if filepath.IsAbs(fileName) || len(filepath.Clean(fileName)) != len(fileName) {
+	if strings.Contains(fileName, "\\") || filepath.IsAbs(fileName) || filepath.Clean(fileName) != fileName {
 		http.Error(w, "Invalid file name", http.StatusForbidden)
 		return
 	}
@@ -52,9 +58,13 @@ func (deps registerDeps) DownloadHandler(w http.ResponseWriter, r *http.Request)
 
 	// 6. Verify the resolved path is still within baseDownloadPath
 	absFilePath, err := filepath.Abs(filePath)
-	absBasePath, _ := filepath.Abs(baseDownloadPath)
 	if err != nil {
 		http.Error(w, "Invalid file path", http.StatusBadRequest)
+		return
+	}
+	absBasePath, err := filepath.Abs(baseDownloadPath)
+	if err != nil {
+		http.Error(w, "Failed to resolve download directory", http.StatusInternalServerError)
 		return
 	}
 	if !isPathWithinDirectory(absFilePath, absBasePath) {
@@ -76,16 +86,22 @@ func (deps registerDeps) DownloadHandler(w http.ResponseWriter, r *http.Request)
 	}
 	defer file.Close()
 
-	// 8. Get file info for size
+	// 8. Get file info for size and ensure it is a regular file
 	fileInfo, err := file.Stat()
 	if err != nil {
 		http.Error(w, "Failed to get file info", http.StatusInternalServerError)
 		return
 	}
+	if fileInfo.IsDir() {
+		http.Error(w, "Access denied", http.StatusForbidden)
+		return
+	}
 
 	// 9. Set response headers for download
 	w.Header().Set("Content-Type", "application/octet-stream")
-	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", filepath.Base(fileName)))
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{
+		"filename": filepath.Base(fileName),
+	}))
 	w.Header().Set("Content-Length", fmt.Sprintf("%d", fileInfo.Size()))
 
 	// 10. Copy file content to response
@@ -97,11 +113,14 @@ func (deps registerDeps) DownloadHandler(w http.ResponseWriter, r *http.Request)
 	fmt.Printf("[log] File downloaded successfully: %s\n", fileName)
 }
 
-// Helper function to check if a path is within a base directory
+// Helper function to check if a path is strictly within a base directory
 func isPathWithinDirectory(filePath, baseDir string) bool {
 	rel, err := filepath.Rel(baseDir, filePath)
 	if err != nil {
 		return false
 	}
-	return !filepath.HasPrefix(rel, "..")
+	if rel == "." || rel == ".." {
+		return false
+	}
+	return !strings.HasPrefix(rel, ".."+string(os.PathSeparator))
 }
