@@ -3,7 +3,7 @@ package ipkit
 import (
 	"bytes"
 	"encoding/binary"
-	"encoding/json"
+	"encoding/json/v2"
 	"net"
 	"noah/pkg/configkit"
 	"os"

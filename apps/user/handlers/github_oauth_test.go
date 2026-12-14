@@ -2,7 +2,7 @@ package handlers
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -185,7 +185,7 @@ func TestGitHubOAuthFullFlowWithHiddenEmailAndLogout(t *testing.T) {
 			gotClientSecret = r.FormValue("client_secret")
 			gotRedirectURI = r.FormValue("redirect_uri")
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(map[string]string{
+			_ = json.MarshalWrite(w, map[string]string{
 				"access_token": "gho_test_access_token",
 				"token_type":   "bearer",
 				"scope":        "read:user,user:email",
@@ -196,7 +196,7 @@ func TestGitHubOAuthFullFlowWithHiddenEmailAndLogout(t *testing.T) {
 				return
 			}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			_ = json.MarshalWrite(w, map[string]any{
 				"id":         10086,
 				"login":      ghUsername,
 				"name":       "The Octocat",
@@ -210,7 +210,7 @@ func TestGitHubOAuthFullFlowWithHiddenEmailAndLogout(t *testing.T) {
 				return
 			}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode([]map[string]any{
+			_ = json.MarshalWrite(w, []map[string]any{
 				{"email": "secondary@example.com", "primary": false, "verified": true},
 				{"email": "octocat@airdb.com", "primary": true, "verified": true},
 			})
@@ -316,7 +316,7 @@ func TestGitHubOAuthFullFlowWithHiddenEmailAndLogout(t *testing.T) {
 		t.Fatalf("/me status = %d, want %d, body=%s", meRec.Code, http.StatusOK, meRec.Body.String())
 	}
 	var userResp authUserResponse
-	if err := json.NewDecoder(meRec.Body).Decode(&userResp); err != nil {
+	if err := json.UnmarshalRead(meRec.Body, &userResp); err != nil {
 		t.Fatalf("decode /me: %v", err)
 	}
 	if userResp.GitHubID != 10086 || userResp.Username != "octocat" || userResp.Email != "octocat@airdb.com" || userResp.AvatarURL != "https://avatars.githubusercontent.com/u/10086" {
@@ -390,14 +390,14 @@ func TestGitHubCallbackErrorRedirects(t *testing.T) {
 			_ = r.ParseForm()
 			if r.FormValue("code") == "bad_code" {
 				w.Header().Set("Content-Type", "application/json")
-				_ = json.NewEncoder(w).Encode(map[string]string{
+				_ = json.MarshalWrite(w, map[string]string{
 					"error":             "bad_verification_code",
 					"error_description": "The code passed is incorrect or expired.",
 				})
 				return
 			}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(map[string]string{"access_token": "tok"})
+			_ = json.MarshalWrite(w, map[string]string{"access_token": "tok"})
 		case "/user":
 			w.WriteHeader(http.StatusInternalServerError)
 		}
@@ -545,10 +545,10 @@ func TestGitHubOAuthCustomRedirectWithTokenFragment(t *testing.T) {
 		switch r.URL.Path {
 		case "/login/oauth/access_token":
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(map[string]string{"access_token": "tok"})
+			_ = json.MarshalWrite(w, map[string]string{"access_token": "tok"})
 		case "/user":
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			_ = json.MarshalWrite(w, map[string]any{
 				"id":         42,
 				"login":      "dean",
 				"name":       "Dean",

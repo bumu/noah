@@ -3,7 +3,7 @@ package ipkit
 import (
 	"container/list"
 	"encoding/binary"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"log"

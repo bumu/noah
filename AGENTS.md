@@ -22,7 +22,7 @@ Repository instructions for AI coding agents working on `noah`.
 ## Security & HTTP Conventions
 - Direct HTTP handlers use snake_case JSON request bodies; always return immediately with an appropriate HTTP status code on error (`http.Error(..., status); return`).
 - Never expose secrets or credentials in JSON responses: mark password/token GORM fields with `json:"-"` and generate secret keys with `crypto/rand` (never `math/rand`).
-- Sanitize all uploaded/downloaded filenames (`filepath.Base`, strip separators, verify resolved path stays strictly inside the base directory) and encode responses with `encoding/json`.
+- Sanitize all uploaded/downloaded filenames (`filepath.Base`, strip separators, verify resolved path stays strictly inside the base directory) and encode responses with `encoding/json/v2` (`json.MarshalWrite` / `json.UnmarshalRead`).
 - CORS uses an explicit allowlist (`cors.allowed_origins` / `CORS_ALLOWED_ORIGINS` plus `auth.frontend_base_url` origin)—never re-enable `AllowOriginFunc: return true` with `AllowCredentials: true`.
 - `/internal/debug/pprof/*` must remain restricted to loopback unless `ENABLE_PPROF=true` is explicitly set.
 

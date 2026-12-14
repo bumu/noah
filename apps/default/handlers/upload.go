@@ -1,7 +1,7 @@
 package handlers
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"net/http"
@@ -94,7 +94,7 @@ func (deps registerDeps) UploadHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Printf("[log] Received file: %s, assigned ID: %s\n", safeFilename, fileID)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
-	_ = json.NewEncoder(w).Encode(map[string]string{
+	_ = json.MarshalWrite(w, map[string]string{
 		"status": "success",
 		"id":     fileID,
 		"file":   safeFilename,
