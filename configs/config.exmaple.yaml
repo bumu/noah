@@ -6,6 +6,10 @@ redis_url:  redis://root:123456@127.0.0.1:6379
 database_url: mysql://root:123456@127.0.0.1:3306/db_apigw?charset=utf8mb4&parseTime=True
 github_webhook_secret: ""
 
+# IPDB (can also be overridden by env var IPDB_PATH)
+ipdb:
+  path: "/data/ipdb/ip_dualstack.ipdb"
+
 # GitHub OAuth & Session Auth (can also be overridden by env vars:
 # GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, GITHUB_REDIRECT_URI,
 # FRONTEND_BASE_URL, SESSION_SECRET / JWT_SECRET / AUTH_SESSION_SECRET)

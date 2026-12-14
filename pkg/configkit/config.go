@@ -47,6 +47,7 @@ type Auth struct {
 }
 
 type Ipdb struct {
+	Path string `mapstructure:"path"`
 	Ipv4 string `mapstructure:"ipv4"`
 	Ipv6 string `mapstructure:"ipv6"`
 }
@@ -73,9 +74,34 @@ func Init() {
 	}
 
 	GlobalConfig.Auth = ResolveAuthConfig()
+	GlobalConfig.Ipdb = ResolveIpdbConfig()
 
 	log.Println("Using config file:", viper.ConfigFileUsed())
-	log.Println("Read config from file: ", GlobalConfig.Ipdb.Ipv4)
+	log.Println("Read ipdb config from file:", GlobalConfig.Ipdb.EffectivePath())
+}
+
+// EffectivePath returns the configured dual-stack ipdb path, falling back to legacy ipv4.
+func (c Ipdb) EffectivePath() string {
+	if p := strings.TrimSpace(c.Path); p != "" {
+		return p
+	}
+	return strings.TrimSpace(c.Ipv4)
+}
+
+// ResolveIpdbConfig merges ipdb config from YAML with environment variables (highest precedence).
+func ResolveIpdbConfig() Ipdb {
+	return resolveIpdbConfigFrom(GlobalConfig.Ipdb, os.LookupEnv)
+}
+
+func resolveIpdbConfigFrom(cfg Ipdb, lookupEnv func(string) (string, bool)) Ipdb {
+	ipdbCfg := cfg
+	if v := firstNonEmptyEnv(lookupEnv, "IPDB_PATH"); v != "" {
+		ipdbCfg.Path = v
+	}
+	ipdbCfg.Path = strings.TrimSpace(ipdbCfg.Path)
+	ipdbCfg.Ipv4 = strings.TrimSpace(ipdbCfg.Ipv4)
+	ipdbCfg.Ipv6 = strings.TrimSpace(ipdbCfg.Ipv6)
+	return ipdbCfg
 }
 
 // ResolveAuthConfig merges auth config from YAML (nested auth block or top-level keys)

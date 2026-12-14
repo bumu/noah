@@ -5,13 +5,13 @@ package user.v1;
 import "common/v1/http.proto";
 import "google/api/annotations.proto";
 import "google/protobuf/empty.proto";
-import "protoc-gen-openapiv2/options/annotations.proto";
+import "protoc-gen-openapiv3/options/annotations.proto";
 
 option go_package = "noah/gen/go/user/v1;userv1";
 
 // User service greeting, GitHub OAuth login, and session management.
 service UserAuthService {
-  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_tag) = {description: "User service greeting, GitHub OAuth login, and session management."};
+  option (grpc.gateway.protoc_gen_openapiv3.options.openapiv3_tag) = {description: "User service greeting, GitHub OAuth login, and session management."};
 
   // Get user service greeting.
   rpc Welcome(google.protobuf.Empty) returns (noah.common.v1.TextResponse) {
@@ -19,20 +19,9 @@ service UserAuthService {
       get: "/apis/users"
       response_body: "data"
     };
-    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+    option (grpc.gateway.protoc_gen_openapiv3.options.openapiv3_operation) = {
       summary: "Get user service greeting"
       description: "Returns a fixed greeting."
-      produces: "text/plain"
-      responses: {
-        key: "200"
-        value: {
-          description: "Successful response from the current HTTP handler."
-          examples: {
-            key: "text/plain"
-            value: "welcome to user service\n"
-          }
-        }
-      }
     };
   }
 
@@ -46,27 +35,16 @@ service UserAuthService {
         response_body: "data"
       }
     };
-    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+    option (grpc.gateway.protoc_gen_openapiv3.options.openapiv3_operation) = {
       summary: "Inspect OAuth callback metadata"
       description: "Diagnostic placeholder only: echoes code, state and forwarded identity headers followed by a JSON header map. No token exchange or login is performed; output is mixed text rather than a JSON document."
-      produces: "text/plain"
-      responses: {
-        key: "200"
-        value: {
-          description: "Successful response from the current HTTP handler."
-          examples: {
-            key: "text/plain"
-            value: "code: example-code, state: example-state, user: , email: , groups: {\"Accept\":[\"*/*\"]}\n"
-          }
-        }
-      }
     };
   }
 
   // Start GitHub OAuth login flow.
   rpc GitHubLogin(google.protobuf.Empty) returns (google.protobuf.Empty) {
     option (google.api.http) = {get: "/api/v1/auth/github/login"};
-    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+    option (grpc.gateway.protoc_gen_openapiv3.options.openapiv3_operation) = {
       operation_id: "UserAuthService_GitHubLogin"
       summary: "Redirect to GitHub OAuth authorize page"
       description: "Generates a random CSRF state stored in a short-lived HttpOnly cookie and returns a 302 redirect to https://github.com/login/oauth/authorize with scope read:user user:email."
@@ -80,7 +58,7 @@ service UserAuthService {
   // Handle GitHub OAuth callback.
   rpc GitHubCallback(GitHubCallbackRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {get: "/api/v1/auth/github/callback"};
-    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+    option (grpc.gateway.protoc_gen_openapiv3.options.openapiv3_operation) = {
       operation_id: "UserAuthService_GitHubCallback"
       summary: "Handle GitHub OAuth callback"
       description: "Validates state, exchanges code for access_token, fetches GitHub /user (and /user/emails when email is hidden), upserts oauth_accounts, issues a signed session cookie, and redirects 302 to FRONTEND_BASE_URL/console (or FRONTEND_BASE_URL/login?error=... on failure)."
@@ -94,29 +72,13 @@ service UserAuthService {
   // Get current authenticated user.
   rpc GetCurrentUser(google.protobuf.Empty) returns (AuthUser) {
     option (google.api.http) = {get: "/api/v1/auth/me"};
-    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+    option (grpc.gateway.protoc_gen_openapiv3.options.openapiv3_operation) = {
       operation_id: "UserAuthService_GetCurrentUser"
       summary: "Get current authenticated user"
       description: "Verifies the current session cookie (or Bearer token) against the server-side session record and returns basic user info, or 401 when unauthenticated."
       responses: {
-        key: "200"
-        value: {
-          description: "Authenticated user profile."
-          examples: {
-            key: "application/json"
-            value: "{\"id\":1,\"github_id\":10086,\"username\":\"octocat\",\"name\":\"The Octocat\",\"email\":\"octocat@example.com\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/10086\"}"
-          }
-        }
-      }
-      responses: {
         key: "401"
-        value: {
-          description: "Missing, invalid, expired, or revoked session."
-          examples: {
-            key: "application/json"
-            value: "{\"error\":\"unauthorized\"}"
-          }
-        }
+        value: {description: "Missing, invalid, expired, or revoked session."}
       }
     };
   }
@@ -124,56 +86,46 @@ service UserAuthService {
   // Logout current session.
   rpc Logout(google.protobuf.Empty) returns (LogoutResponse) {
     option (google.api.http) = {post: "/api/v1/auth/logout"};
-    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+    option (grpc.gateway.protoc_gen_openapiv3.options.openapiv3_operation) = {
       operation_id: "UserAuthService_Logout"
       summary: "Log out current user"
       description: "Revokes the server-side session record if present and clears the session cookie."
-      responses: {
-        key: "200"
-        value: {
-          description: "Session cleared."
-          examples: {
-            key: "application/json"
-            value: "{\"ok\":true}"
-          }
-        }
-      }
     };
   }
 }
 
 message OAuthCallbackRequest {
   // Authorization code, echoed without token exchange.
-  string code = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {example: "\"example-code\""}];
+  string code = 1;
   // Caller state, echoed without validation.
-  string state = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {example: "\"example-state\""}];
+  string state = 2;
 }
 
 message GitHubCallbackRequest {
   // Authorization code returned by GitHub.
-  string code = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {example: "\"gh_code_example\""}];
+  string code = 1;
   // Anti-CSRF state returned by GitHub.
-  string state = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {example: "\"random_state_nonce\""}];
+  string state = 2;
   // Optional OAuth error code returned by GitHub (for example access_denied).
-  string error = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {example: "\"access_denied\""}];
+  string error = 3;
 }
 
 message AuthUser {
   // Internal account ID.
-  uint64 id = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {example: "1"}];
+  uint64 id = 1;
   // GitHub numeric user ID.
-  int64 github_id = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {example: "\"10086\""}];
+  int64 github_id = 2;
   // GitHub login username.
-  string username = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {example: "\"octocat\""}];
+  string username = 3;
   // Display name.
-  string name = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {example: "\"The Octocat\""}];
+  string name = 4;
   // Primary verified email address.
-  string email = 5 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {example: "\"octocat@example.com\""}];
+  string email = 5;
   // GitHub avatar URL.
-  string avatar_url = 6 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {example: "\"https://avatars.githubusercontent.com/u/10086\""}];
+  string avatar_url = 6;
 }
 
 message LogoutResponse {
   // Indicates the logout request completed and cookies were cleared.
-  bool ok = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {example: "true"}];
+  bool ok = 1;
 }

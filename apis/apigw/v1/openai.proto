@@ -8,16 +8,28 @@ import "google/api/client.proto";
 import "google/api/field_behavior.proto";
 import "google/protobuf/any.proto";
 import "google/protobuf/struct.proto";
-import "protoc-gen-openapiv2/options/annotations.proto";
+import "protoc-gen-openapiv3/options/annotations.proto";
 
 option go_package = "noah/gen/go/apigw/v1;systemv1";
 option java_multiple_files = true;
 option java_outer_classname = "OpenAIServiceProto";
 option java_package = "com.airdb.apigw.v1";
+option (grpc.gateway.protoc_gen_openapiv3.options.openapiv3_document) = {
+  components: {
+    security_schemes: {
+      key: "BearerAuth"
+      value: {
+        type: TYPE_HTTP
+        scheme: "bearer"
+        description: "Bearer token accepted by the gateway or upstream."
+      }
+    }
+  }
+};
 
 service OpenAIService {
   option (google.api.default_host) = "apigw.airdb.com";
-  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_tag) = {description: "Proxy an OpenAI request"};
+  option (grpc.gateway.protoc_gen_openapiv3.options.openapiv3_tag) = {description: "Proxy an OpenAI request"};
 
   // Proxy an OpenAI request.
   rpc OpenAIProxy(OpenAIProxyRequest) returns (OpenAIProxyResponse) {
@@ -26,25 +38,14 @@ service OpenAIService {
       body: "payload"
       response_body: "data"
     };
-    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+    option (grpc.gateway.protoc_gen_openapiv3.options.openapiv3_operation) = {
       operation_id: "apigw_OpenAIProxy"
       summary: "Proxy an OpenAI request"
       description: "Forwards the JSON body to the upstream path. Use name=v1/chat/completions. Send Authorization: Bearer <token>. The handler forwards the upstream body; it does not currently preserve upstream status codes or support true streaming. Example JSON body: {\"model\":\"your-model\",\"messages\":[{\"role\":\"user\",\"content\":\"Hello\"}],\"stream\":false}."
-      parameters: {
-        headers: {
-          name: "Authorization"
-          description: "Bearer token accepted by the gateway or upstream."
-          type: STRING
-          required: true
-        }
-      }
-      responses: {
-        key: "200"
-        value: {
-          description: "Upstream JSON response body."
-          schema: {
-            json_schema: {type: OBJECT}
-          }
+      security: {
+        schemes: {
+          key: "BearerAuth"
+          value: {}
         }
       }
     };
@@ -56,25 +57,15 @@ service OpenAIService {
 message OpenAIProxyRequest {
   // Resource name or upstream operation path; see the operation description.
   string name = 1 [
-    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
-      description: "Resource name or operation name; see the operation description."
-      example: "\"v1/chat/completions\""
-    },
     (google.api.field_behavior) = REQUIRED,
     (buf.validate.field).string.min_len = 1
   ];
 
   // JSON request forwarded verbatim to the upstream; no protobuf Any @type wrapper is required.
-  google.protobuf.Struct payload = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
-    description: "JSON request forwarded verbatim to the upstream; no protobuf Any @type wrapper is required."
-    example: "{\"model\": \"your-deployment-or-model\", \"messages\": [{\"role\": \"user\", \"content\": \"Hello\"}], \"stream\": false}"
-  }];
+  google.protobuf.Struct payload = 2;
 }
 
 message OpenAIProxyResponse {
   // Legacy response extension; current direct HTTP handlers do not populate this field.
-  google.protobuf.Any data = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
-    description: "Legacy response extension; current direct HTTP handlers do not populate this field."
-    example: "{}"
-  }];
+  google.protobuf.Any data = 4;
 }

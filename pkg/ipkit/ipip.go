@@ -9,13 +9,28 @@ import (
 	"github.com/ipipdotnet/ipdb-go"
 )
 
+func ipdbFilePath() string {
+	return configkit.GlobalConfig.Ipdb.EffectivePath()
+}
+
 func CheckIpV4File() bool {
-	_, err := os.Stat(configkit.GlobalConfig.Ipdb.Ipv4)
+	p := ipdbFilePath()
+	if p == "" {
+		return false
+	}
+	_, err := os.Stat(p)
 	return !os.IsNotExist(err)
 }
 
 func CheckIpV6File() bool {
-	_, err := os.Stat(configkit.GlobalConfig.Ipdb.Ipv6)
+	p := configkit.GlobalConfig.Ipdb.Path
+	if p == "" {
+		p = configkit.GlobalConfig.Ipdb.Ipv6
+	}
+	if p == "" {
+		return false
+	}
+	_, err := os.Stat(p)
 	return !os.IsNotExist(err)
 }
 
@@ -25,15 +40,15 @@ func IpdbInit() {
 		return
 	}
 
-	ipv4Conf := configkit.GlobalConfig.Ipdb.Ipv4
-	ipv4db, err := ipdb.NewCity(ipv4Conf)
+	dbPath := ipdbFilePath()
+	db, err := ipdb.NewCity(dbPath)
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	ipv4db.Reload(ipv4Conf)
-	fmt.Println("ipv4: ", ipv4db.IsIPv4())
-	fmt.Println(ipv4db.Find("1.1.1.1", "CN"))
+	db.Reload(dbPath)
+	fmt.Println("ipv4: ", db.IsIPv4())
+	fmt.Println(db.Find("1.1.1.1", "CN"))
 }
 
 func IpdbFind(findIp string) (ret *ipdb.CityInfo, err error) {
@@ -42,15 +57,15 @@ func IpdbFind(findIp string) (ret *ipdb.CityInfo, err error) {
 		return
 	}
 
-	ipv4Conf := configkit.GlobalConfig.Ipdb.Ipv4
-	ipv4db, err := ipdb.NewCity(ipv4Conf)
+	dbPath := ipdbFilePath()
+	db, err := ipdb.NewCity(dbPath)
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	ipv4db.Reload(ipv4Conf)
-	fmt.Println("ipv4: ", ipv4db.IsIPv4())
+	db.Reload(dbPath)
+	fmt.Println("ipv4: ", db.IsIPv4())
 
-	ret, err = ipv4db.FindInfo(findIp, "CN")
+	ret, err = db.FindInfo(findIp, "CN")
 	return
 }

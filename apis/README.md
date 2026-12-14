@@ -1,17 +1,17 @@
-# Noah API 定义与 Swagger
+# Noah API 定义与 OpenAPI 3.1
 
-这里的 `.proto` 是接口定义源文件；不要直接修改生成的 Swagger。
+这里的 `.proto` 是接口定义源文件；不要直接修改生成的 OpenAPI 文档。
 
 ```sh
-# 仓库根目录；需 buf 和 buf.gen.yaml 中的四个本地 protoc 插件
+# 仓库根目录；需 buf、buf.gen.yaml 中的本地 protoc 插件以及 Go
 make buf
 # 只检查 proto 是否能编译
 cd apis && buf build
 ```
 
-`make buf` 生成 `gen/go/` 和 **`output/apis.swagger.yaml`**（Swagger 2.0）。
+`make buf` 生成 `gen/go/` 和 **`output/openapiv3/`**（OpenAPI 3.1.0，每个含 HTTP 绑定的 `.proto` 生成一个独立的 `*.openapi.json`）。
 这两个目录已被 Git 忽略。生成器使用 `noah/gen/go` 包前缀。
-Swagger 未固定 host/scheme；Swagger UI 应与 API 同源，或自行配置目标服务器。
+OpenAPI 文档未固定 `servers`；Swagger UI / Scalar 等文档工具应与 API 同源，或自行配置目标服务器。
 
 ## 可以调用的 HTTP 接口
 
@@ -60,16 +60,15 @@ path 参数编码为 `%2F`，请使用上面的完整 URL 调用。
 
 ## 注释和示例规范
 
-1. service tag 说明真实用途；RPC 的 `openapiv2_operation` 提供唯一 operation ID、摘要、行为及实现限制。
+1. service tag 说明真实用途；RPC 的 `openapiv3_operation` 提供唯一 operation ID、摘要、行为、认证（`security`）及实现限制。
 2. `google.api.http` 的路径、body 和 response_body 必须与 handler 一致；完整 JSON body 使用 `body: "*"`。
-3. 字段说明及 JSON 示例放在 `openapiv2_field`；完整请求示例放在 `openapiv2_schema`，避免只写不会驱动 Swagger 示例的普通注释。
-4. 示例必须与字段类型一致；int64 在 protobuf JSON 中用字符串表达。必填标记与验证约束需有实现依据。
-5. 修改后执行 `buf format -w`、`buf build`、`buf generate`，检查生成的引用、operation ID、path 参数、body 和响应类型。可联网时再执行 `buf lint`；现有命名规则问题需要单独处理。
+3. message 和字段说明直接写在 proto 前置注释中（必要时可用 `openapiv3_schema` / `openapiv3_field` 补充标题、废弃标记或扩展），`protoc-gen-openapiv3` 会自动提取为 schema `description`。
+4. 必填标记与验证约束需有实现依据（使用 `google.api.field_behavior = REQUIRED` 和 `buf.validate`）。
+5. 修改后在 `apis/` 执行 `buf format -w`、`buf build`，在仓库根目录执行 `make buf`（生成 OpenAPI 3.1 文档），检查生成的引用、operation ID、path 参数、body 和响应类型。可联网时再执行 `buf lint`；现有命名规则问题需要单独处理。
 
 ## GET 接口
 
-本轮补齐 37 个 GET 操作（包含别名），都不需要请求 body。具体响应示例在
-Swagger 的 `responses -> 200 -> examples` 中；列表是直接 JSON 数组，不带包装对象。
+本轮补齐 37 个 GET 操作（包含别名），都不需要请求 body；列表是直接 JSON 数组，不带包装对象。
 列表目前固定返回前 10 条，company 与 SGW 为前 50 条，未实现 `limit` / `offset` 查询参数。
 
 | 分组 | GET 路径 |

@@ -77,3 +77,37 @@ func TestResolveAuthConfigDefaultsAndAliases(t *testing.T) {
 		t.Fatalf("SessionTTLSeconds = %d, want %d", got.SessionTTLSeconds, DefaultSessionTTLSeconds)
 	}
 }
+
+func TestResolveIpdbConfig(t *testing.T) {
+	cfg := Ipdb{
+		Path: " /data/ipdb/ip_dualstack.ipdb ",
+		Ipv4: "/legacy/v4.ipdb",
+	}
+
+	got := resolveIpdbConfigFrom(cfg, func(string) (string, bool) {
+		return "", false
+	})
+	if got.Path != "/data/ipdb/ip_dualstack.ipdb" {
+		t.Fatalf("Path = %q, want /data/ipdb/ip_dualstack.ipdb", got.Path)
+	}
+	if got.EffectivePath() != "/data/ipdb/ip_dualstack.ipdb" {
+		t.Fatalf("EffectivePath = %q, want /data/ipdb/ip_dualstack.ipdb", got.EffectivePath())
+	}
+
+	gotEnv := resolveIpdbConfigFrom(cfg, func(key string) (string, bool) {
+		if key == "IPDB_PATH" {
+			return "/env/ip_dualstack.ipdb", true
+		}
+		return "", false
+	})
+	if gotEnv.Path != "/env/ip_dualstack.ipdb" {
+		t.Fatalf("env override Path = %q, want /env/ip_dualstack.ipdb", gotEnv.Path)
+	}
+
+	legacy := resolveIpdbConfigFrom(Ipdb{Ipv4: "/legacy/v4.ipdb"}, func(string) (string, bool) {
+		return "", false
+	})
+	if legacy.EffectivePath() != "/legacy/v4.ipdb" {
+		t.Fatalf("legacy EffectivePath = %q, want /legacy/v4.ipdb", legacy.EffectivePath())
+	}
+}
